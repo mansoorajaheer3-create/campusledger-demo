@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 let state={students:[],attendance:[],grades:[],today:new Date().toISOString().slice(0,10)},page='dashboard',search='',department='All departments',selectedDate='',gradeSearch='',attendanceDraft={},modalHandler=null;
-const depts=['Computer Science','Business Statistics','Business Administration','Economics','Other'];
+const depts=['Computer Science','Business Administration','Economics','Other'];
 const labels={dashboard:'Overview',students:'Students',attendance:'Attendance',grades:'Marks & grades',reports:'Reports'};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initials=n=>n.split(/\s+/).slice(0,2).map(x=>x[0]?.toUpperCase()).join('');
@@ -16,7 +16,7 @@ const panelHead=(title,sub,extra='')=>'<div class="panel-head"><div><h2>'+title+
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),3000);}
 const demoKey='campusledger-demo-v1';
 const demoStudents=[
- ['CS-2401','Aisha Rahman','Computer Science',2],['CS-2402','Diya Sharma','Computer Science',2],['ST-2403','Nisha Rao','Business Statistics',2],['BA-2404','Kavya Raj','Business Administration',1],['CS-2405','Ananya Iyer','Computer Science',3],['ST-2406','Fathima Ali','Business Statistics',1],['EC-2407','Meera Patel','Economics',3],['BA-2408','Priya Devi','Business Administration',2],['EC-2409','Ishita Roy','Economics',2],['CS-2410','Pavithra Kumar','Computer Science',1],['ST-2411','Sofia Thomas','Business Statistics',3],['BA-2412','Sana Khan','Business Administration',3]
+ ['CS-2401','Aisha Rahman','Computer Science',2],['CS-2402','Diya Sharma','Computer Science',2],['CS-2403','Nisha Rao','Computer Science',2],['BA-2404','Kavya Raj','Business Administration',1],['CS-2405','Ananya Iyer','Computer Science',3],['CS-2406','Fathima Ali','Computer Science',1],['EC-2407','Meera Patel','Economics',3],['BA-2408','Priya Devi','Business Administration',2],['EC-2409','Ishita Roy','Economics',2],['CS-2410','Pavithra Kumar','Computer Science',1],['CS-2411','Sofia Thomas','Computer Science',3],['BA-2412','Sana Khan','Business Administration',3]
 ];
 const dDay=(offset=0)=>{const d=new Date();d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 function freshDemo(){
@@ -28,15 +28,25 @@ function freshDemo(){
  });return result;
 }
 let demoState=freshDemo();
+const migratedStudentIds={'ST-2403':'CS-2403','ST-2406':'CS-2406','ST-2411':'CS-2411'};
 const previousSampleNames={'CS-2401':'Aarav Menon','BA-2404':'Kabir Singh','ST-2406':'Vihaan Kapoor','BA-2408':'Rohan Das','CS-2410':'Arjun Nair','BA-2412':'Aditya Shah'};
 function migrateSampleNames(data){
  const sampleEmail=name=>name.toLowerCase().replace(' ','.')+'@example.edu';
  let changed=false;
  for(const student of data.students){
   const oldName=previousSampleNames[student.id];
-  const replacement=demoStudents.find(row=>row[0]===student.id);
+  const replacement=demoStudents.find(row=>row[0]===(migratedStudentIds[student.id]||student.id));
   if(oldName&&replacement&&student.name===oldName&&student.email===sampleEmail(oldName)){
    student.name=replacement[1];student.email=sampleEmail(replacement[1]);changed=true;
+  }
+  if(student.department==='Business Statistics'){
+   student.department='Computer Science';changed=true;
+   const newId=migratedStudentIds[student.id];
+   if(newId&&!data.students.some(s=>s.id===newId)){
+    const oldId=student.id;student.id=newId;
+    for(const a of data.attendance)if(a.student_id===oldId)a.student_id=newId;
+    for(const g of data.grades)if(g.student_id===oldId)g.student_id=newId;
+   }
   }
  }
  return changed;
@@ -59,7 +69,7 @@ async function api(url,p){
  else throw Error('Unknown action');
  saveDemo();return {ok:true};
 }
-async function load(){state=await api('/api/state');if(!selectedDate)selectedDate=state.today;$('today').textContent=fmtDate(state.today);document.querySelector('.live').classList.remove('error');document.querySelector('.live').innerHTML='<i></i> Interactive demo';}
+async function load(){state=await api('/api/state');if(!selectedDate)selectedDate=state.today;}
 function navigate(p){page=p;document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===p));$('breadcrumb').innerHTML='Workspace <span>/</span> '+labels[p];$('sidebar').classList.remove('open');if(p==='attendance')initAttendance();render();}
 function stats(){
  const active=state.students.filter(s=>s.status==='Active').length;
@@ -108,4 +118,4 @@ document.addEventListener('change',e=>{if(e.target.id==='department'){department
 $('modal-form').addEventListener('submit',async e=>{e.preventDefault();const b=$('modal-submit');b.disabled=true;$('modal-error').textContent='';try{await modalHandler(Object.fromEntries(new FormData(e.currentTarget)));$('modal').close();await load();if(page==='attendance')initAttendance();render();}catch(err){$('modal-error').textContent=err.message;}finally{b.disabled=false;}});
 $('close-modal').onclick=$('cancel-modal').onclick=()=>$('modal').close();
 $('mobile-menu').onclick=()=>$('sidebar').classList.toggle('open');
-(async()=>{try{await load();render();}catch(e){document.querySelector('.live').classList.add('error');document.querySelector('.live').innerHTML='<i></i> Demo unavailable';$('content').innerHTML='<div class="panel empty"><h2>Unable to load records</h2><p>'+esc(e.message)+'</p><button class="primary" onclick="location.reload()">Retry</button></div>';}})();
+(async()=>{try{await load();render();}catch(e){$('content').innerHTML='<div class="panel empty"><h2>Unable to load records</h2><p>'+esc(e.message)+'</p><button class="primary" onclick="location.reload()">Retry</button></div>';}})();
