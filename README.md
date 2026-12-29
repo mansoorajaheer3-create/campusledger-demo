@@ -1,6 +1,6 @@
 # CampusLedger – Student management & academic analytics
 
-Interactive portfolio demo with fictional records and browser-local data. Manage students, record attendance and marks, view academic analytics, export CSV reports, and reset the demo. No database or server is contacted; do not use it for real student information.
+Independent student management portfolio demo by Mansoora J, featuring Jamal Mohamed College as a project setting and fictional student records. It is not an official college portal. Changes are stored locally in each visitor’s browser. Manage students, record attendance and marks, view academic analytics, export CSV reports, and reset the demo. No database or server is contacted; do not use it for real student information.
 
 **Live demo:** https://mansoorajaheer3-create.github.io/campusledger-demo/
 

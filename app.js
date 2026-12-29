@@ -16,7 +16,7 @@ const panelHead=(title,sub,extra='')=>'<div class="panel-head"><div><h2>'+title+
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),3000);}
 const demoKey='campusledger-demo-v1';
 const demoStudents=[
- ['CS-2401','Aarav Menon','Computer Science',2],['CS-2402','Diya Sharma','Computer Science',2],['ST-2403','Nisha Rao','Business Statistics',2],['BA-2404','Kabir Singh','Business Administration',1],['CS-2405','Ananya Iyer','Computer Science',3],['ST-2406','Vihaan Kapoor','Business Statistics',1],['EC-2407','Meera Patel','Economics',3],['BA-2408','Rohan Das','Business Administration',2],['EC-2409','Ishita Roy','Economics',2],['CS-2410','Arjun Nair','Computer Science',1],['ST-2411','Sofia Thomas','Business Statistics',3],['BA-2412','Aditya Shah','Business Administration',3]
+ ['CS-2401','Aisha Rahman','Computer Science',2],['CS-2402','Diya Sharma','Computer Science',2],['ST-2403','Nisha Rao','Business Statistics',2],['BA-2404','Kavya Raj','Business Administration',1],['CS-2405','Ananya Iyer','Computer Science',3],['ST-2406','Fathima Ali','Business Statistics',1],['EC-2407','Meera Patel','Economics',3],['BA-2408','Priya Devi','Business Administration',2],['EC-2409','Ishita Roy','Economics',2],['CS-2410','Pavithra Kumar','Computer Science',1],['ST-2411','Sofia Thomas','Business Statistics',3],['BA-2412','Sana Khan','Business Administration',3]
 ];
 const dDay=(offset=0)=>{const d=new Date();d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 function freshDemo(){
@@ -28,7 +28,20 @@ function freshDemo(){
  });return result;
 }
 let demoState=freshDemo();
-try{const previous=localStorage.getItem(demoKey);if(previous){const data=JSON.parse(previous);if(Array.isArray(data.students)&&Array.isArray(data.attendance)&&Array.isArray(data.grades))demoState=data;}}catch{}
+const previousSampleNames={'CS-2401':'Aarav Menon','BA-2404':'Kabir Singh','ST-2406':'Vihaan Kapoor','BA-2408':'Rohan Das','CS-2410':'Arjun Nair','BA-2412':'Aditya Shah'};
+function migrateSampleNames(data){
+ const sampleEmail=name=>name.toLowerCase().replace(' ','.')+'@example.edu';
+ let changed=false;
+ for(const student of data.students){
+  const oldName=previousSampleNames[student.id];
+  const replacement=demoStudents.find(row=>row[0]===student.id);
+  if(oldName&&replacement&&student.name===oldName&&student.email===sampleEmail(oldName)){
+   student.name=replacement[1];student.email=sampleEmail(replacement[1]);changed=true;
+  }
+ }
+ return changed;
+}
+try{const previous=localStorage.getItem(demoKey);if(previous){const data=JSON.parse(previous);if(Array.isArray(data.students)&&Array.isArray(data.attendance)&&Array.isArray(data.grades)){demoState=data;if(migrateSampleNames(demoState))saveDemo();}}}catch{}
 function saveDemo(){try{localStorage.setItem(demoKey,JSON.stringify(demoState));}catch{}}
 function resetDemo(){demoState=freshDemo();saveDemo();}
 const cleanDemo=(v,n=100)=>String(v??'').trim().slice(0,n);
